@@ -1,0 +1,76 @@
+@baseUrl = http://localhost:8000
+@token = paste_access_token_here
+
+### Health
+GET {{baseUrl}}/health
+
+### Register customer
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "full_name": "Demo User",
+  "password": "secret123"
+}
+
+### Login customer
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "customer@example.com",
+  "password": "Customer@123"
+}
+
+### Me
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### List movies
+GET {{baseUrl}}/api/movies
+
+### Search movies
+GET {{baseUrl}}/api/movies?search=goal
+
+### Movie showtimes
+GET {{baseUrl}}/api/movies/1/showtimes
+
+### Showtime seats
+GET {{baseUrl}}/api/showtimes/1/seats
+
+### Create booking
+POST {{baseUrl}}/api/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "showtime_id": 1,
+  "seat_ids": [1, 2]
+}
+
+### My bookings
+GET {{baseUrl}}/api/bookings/me
+Authorization: Bearer {{token}}
+
+### Admin login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "admin@example.com",
+  "password": "Admin@12345"
+}
+
+### Admin create movie
+POST {{baseUrl}}/api/admin/movies
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Intern Project Movie",
+  "description": "A movie created from an admin API request.",
+  "duration_minutes": 110,
+  "age_rating": "P",
+  "status": "NOW_SHOWING"
+}
