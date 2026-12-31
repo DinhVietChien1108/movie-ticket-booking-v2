@@ -1,101 +1,58 @@
-# Đặt Vé Xem Film
+# Movie Ticket Booking
 
-Website đặt vé xem film gồm backend FastAPI và frontend React. Bản này đã chỉnh lại giao diện, bỏ chữ fullstack/demo trên trang chủ, thêm nhiều phim mẫu, có đăng ký tài khoản, đăng ký Admin, thêm/sửa/xóa phim và màn hình thanh toán chuyển khoản bằng STK + QR ảo.
+A cinema booking app with a React and TypeScript seat map, a FastAPI backend and a SQLite database managed through SQLAlchemy. The API checks each seat against the selected screening before it creates a booking.
 
-## Chức năng chính
+## Explore the booking flow
 
-- Đăng ký / đăng nhập tài khoản bằng JWT.
-- Tạo tài khoản khách hàng hoặc Admin.
-- Trang chủ hiển thị nhiều phim.
-- Xem chi tiết phim, chọn suất chiếu, chọn ghế.
-- Bấm thanh toán sẽ hiện ngân hàng, số tài khoản, nội dung chuyển khoản và QR ảo.
-- Xác nhận thanh toán để tạo vé.
-- Trang Vé của tôi xem lịch sử vé.
-- Trang Admin thêm, sửa, xóa phim.
-- Khi Admin thêm phim mới, backend tự tạo vài suất chiếu mẫu để phim đặt vé được ngay.
+| Step | Request | What to inspect |
+| --- | --- | --- |
+| Find a film | `GET /api/movies?status=NOW_SHOWING` | A movie ID to use in the next request |
+| Pick a session | `GET /api/movies/{movie_id}/showtimes` | Cinema, room and starting time |
+| Check the room | `GET /api/showtimes/{showtime_id}/seats` | Available seat IDs for that room |
+| Reserve seats | `POST /api/bookings` | Submit `showtime_id` and `seat_ids` while signed in |
+| Review or cancel | `GET /api/bookings/me`, `PATCH /api/bookings/{booking_id}/cancel` | Booking history and status before the session starts |
 
-## Chạy bằng VS Code
+Try submitting the same reservation twice. The second request should return **409 Conflict**. A repeated seat ID within one request or a seat from a different room produces **400 Bad Request**. See [the booking handler](backend/app/routers/bookings.py) for the validation order.
 
-Mở folder `movie-ticket-booking-v2` bằng VS Code.
+## Start the API
 
-### 1. Chạy backend
+Use Python 3.12 and a fresh virtual environment. Run from the repository root in a POSIX shell.
 
-Mở Terminal 1:
-
-```bash
+```sh
 cd backend
 python -m venv .venv
-.\.venv\Scripts\activate
-pip install -r requirements.txt
+. .venv/bin/activate
+python -m pip install -r requirements.txt
 python -m app.seed
 python -m uvicorn app.main:app --reload
 ```
 
-Backend chạy ở:
+Open [Swagger UI](http://localhost:8000/docs) or check [API health](http://localhost:8000/health). On an empty database, [the seed script](backend/app/seed.py) creates 10 movies and 160 screenings across three cinemas over five days. It skips a database that already contains films.
 
-```text
-http://localhost:8000
-```
+## Start the frontend
 
-Swagger API:
+Use Node.js 24 and npm in another terminal. The checked-in lockfile contains registry URLs specific to the original environment. For a public npm installation, the following step rewrites only those download URLs in your local lockfile and keeps the pinned versions and integrity hashes.
 
-```text
-http://localhost:8000/docs
-```
-
-### 2. Chạy frontend
-
-Mở Terminal 2:
-
-```bash
+```sh
 cd frontend
-npm install
+node - <<'JS'
+const fs = require('node:fs')
+const lock = require('./package-lock.json')
+for (const pkg of Object.values(lock.packages)) {
+  if (pkg.resolved?.includes('/npm-public/')) {
+    pkg.resolved = 'https://registry.npmjs.org/' + pkg.resolved.split('/npm-public/').pop()
+  }
+}
+fs.writeFileSync('package-lock.json', JSON.stringify(lock, null, 2) + '\n')
+JS
+npm ci --ignore-scripts
 npm run dev
 ```
 
-Frontend chạy ở:
+Open [localhost:5173](http://localhost:5173). If you change ports, set `VITE_API_BASE_URL` for the frontend and `FRONTEND_ORIGIN` for the API. The backend reads `DATABASE_URL` and defaults to a local SQLite file.
 
-```text
-http://localhost:5173
-```
+## Verification and scope
 
-## Tạo tài khoản
-
-Vào:
-
-```text
-http://localhost:5173/register
-```
-
-Tạo tài khoản khách hàng bình thường.
-
-Nếu muốn tạo Admin, chọn loại tài khoản `Admin quản trị`, nhập mã:
-
-```text
-CINEADMIN2026
-```
-
-Sau khi đăng ký Admin, menu `Quản trị` sẽ hiện ra để thêm/sửa/xóa phim.
-
-## Nếu máy bạn có database cũ
-
-Nếu bạn từng chạy bản cũ và vẫn thấy ít phim, xóa file database cũ trong `backend` rồi seed lại:
-
-```bash
-cd backend
-del movie_ticket.db
-python -m app.seed
-```
-
-Nếu tên file database khác, xem trong folder `backend` có file `.db` nào thì xóa file đó.
-
-## Gợi ý ghi vào CV
-
-```text
-Movie Ticket Booking System | FastAPI, React, TypeScript, SQLAlchemy, SQLite, JWT
-
-- Built a movie ticket booking website with user registration, JWT login, movie browsing, showtime selection, seat booking and booking history.
-- Implemented an admin dashboard to create, update and delete movies with role-based authorization.
-- Designed RESTful APIs for movies, showtimes, seats, bookings, authentication and admin management.
-- Added a simulated bank transfer checkout flow showing bank account details, transfer content and a virtual QR code.
-```
+- Run `python -m pytest -q` in the activated backend environment and `npm run build` in the frontend.
+- Try [HTTP requests](api-tests/requests.http) or import the [Postman collection](api-tests/movie-ticket-booking.postman_collection.json).
+- Review the [architecture notes](docs/architecture.md) for the data model. Payment and QR flows are simulations. Keep sample accounts local and configure your own `JWT_SECRET_KEY` and `ADMIN_REGISTER_CODE` before sharing an instance.
